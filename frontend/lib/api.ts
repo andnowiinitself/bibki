@@ -1,6 +1,6 @@
 // HTTP-клиент API StartupPulse. Все запросы добавляют X-Session-Id из localStorage.
 
-import type { LoginResponse, Startup, StatusLogEntry, User } from "@/types";
+import type { LoginResponse, Startup, StatusLogEntry, StartupMetrics, User } from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -40,7 +40,7 @@ async function request<T>(
     let detail = `Ошибка ${res.status}`;
     try {
       const body = (await res.json()) as { detail?: string };
-      if (body.detail) detail = body.detail;
+      if (typeof body.detail === "string") detail = body.detail;
     } catch {
       // тело не JSON — оставляем дефолтное сообщение
     }
@@ -83,7 +83,7 @@ export function getStartups(): Promise<Startup[]> {
 /** Обновление профиля стартапа (частичное). */
 export function updateStartup(
   id: string,
-  payload: Partial<Pick<Startup, "name" | "description" | "industry" | "team_size" | "funding_ask" | "traction">>,
+  payload: Partial<Pick<Startup, "name" | "description" | "industry" | "team_size" | "funding_ask" | "traction" | "contacts" | "team_members" | "status">>,
 ): Promise<Startup> {
   return request<Startup>(`/api/startups/${id}`, { method: "PUT", body: JSON.stringify(payload) });
 }
@@ -113,4 +113,17 @@ export function rejectStartup(id: string): Promise<Startup> {
 /** Журнал статус-событий стартапа. */
 export function getStatusLogs(id: string): Promise<StatusLogEntry[]> {
   return request<StatusLogEntry[]>(`/api/startups/${id}/logs`);
+}
+
+export function getStartup(id: string): Promise<Startup> {
+  return request<Startup>(`/api/startups/${id}`);
+}
+export function getMetrics(id: string): Promise<StartupMetrics> {
+  return request<StartupMetrics>(`/api/startups/${id}/metrics`);
+}
+export function petMascot(id: string): Promise<StartupMetrics> {
+  return request<StartupMetrics>(`/api/startups/${id}/pet`, { method: "POST" });
+}
+export function recordImpression(id: string): Promise<void> {
+  return request<void>(`/api/startups/${id}/impression`, { method: "POST" });
 }

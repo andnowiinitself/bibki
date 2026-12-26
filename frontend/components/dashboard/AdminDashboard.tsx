@@ -2,6 +2,7 @@
 
 // Панель админа ОСП: счётчики, модерация заявок, таблица всех стартапов.
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Check, X, Inbox, Users, ShieldCheck, Activity, RefreshCw } from "lucide-react";
 
@@ -152,7 +153,7 @@ export default function AdminDashboard() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-medium text-black">{s.name}</h3>
+                    <Link href={`/startups/${s.id}`} className="font-medium text-black underline-offset-2 hover:underline">{s.name} →</Link>
                     <StatusBadge lastUpdated={s.last_updated} />
                   </div>
                   <p className="mt-0.5 text-sm text-gray-500">
@@ -198,7 +199,7 @@ export default function AdminDashboard() {
             <tbody>
               {startups.map((s) => (
                 <tr key={s.id} className="border-b border-gray-100 last:border-0">
-                  <td className="px-4 py-3 font-medium text-black">{s.name}</td>
+                  <td className="px-4 py-3 font-medium text-black"><Link href={`/startups/${s.id}`} className="hover:underline">{s.name} →</Link></td>
                   <td className="px-4 py-3 text-gray-600">{s.industry || "—"}</td>
                   <td className="px-4 py-3 text-gray-600">{STATUS_LABELS[s.status] ?? s.status}</td>
                   <td className="px-4 py-3">

@@ -60,4 +60,5 @@ export const EVENT_LABELS: Record<string, string> = {
   pivot: "Пивот",
   freeze: "Заморозка",
   team_change: "Изменения в команде",
+  close: "Закрытие проекта",
 };

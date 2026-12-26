@@ -6,7 +6,7 @@ status_logs (журнал обновлений статусов стартапо
 
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     Boolean,
@@ -17,6 +17,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    JSON,
+    Date,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -57,6 +59,7 @@ class EventType(str, enum.Enum):
     pivot = "pivot"
     freeze = "freeze"
     team_change = "team_change"
+    close = "close"
 
 
 class User(Base):
@@ -83,6 +86,10 @@ class Startup(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
     industry: Mapped[str] = mapped_column(String(120), default="")
+    contacts: Mapped[str] = mapped_column(Text, default="")
+    team_members: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    last_status_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_pet_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     team_size: Mapped[int] = mapped_column(Integer, default=1)
     funding_ask: Mapped[float] = mapped_column(Float, default=0.0)  # в рублях
     traction: Mapped[str] = mapped_column(Text, default="")
@@ -111,3 +118,18 @@ class StatusLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     startup: Mapped["Startup"] = relationship(back_populates="status_logs")
+
+class InvestorActivity(Base):
+    """One unique investor/startup/kind/day; duplicate requests are harmless."""
+    __tablename__ = "investor_activity"
+    startup_id: Mapped[str] = mapped_column(ForeignKey("startups.id"), primary_key=True)
+    investor_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

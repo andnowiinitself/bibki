@@ -5,3 +5,6 @@ dist/
 build/
 *.tsbuildinfo
 .env*
+
+__pycache__/
+*.pyc

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from auth import get_current_user, hash_password, verify_password
+from auth import get_current_user, hash_password, verify_password, issue_session
 from database import get_db
 from models import Startup, User, UserRole
 from schemas import UserLogin, UserRegister, UserResponse
@@ -47,7 +47,7 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> User:
 
 @router.post("/login")
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> dict:
-    """Вход по email/паролю. Возвращает session_id (= user_id) и данные пользователя."""
+    """Вход по email/паролю. Возвращает session_id (случайный токен) и данные пользователя."""
     user = db.query(User).filter(User.email == payload.email).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -55,7 +55,7 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> dict:
             detail="Неверный email или пароль",
         )
     return {
-        "session_id": user.id,
+        "session_id": issue_session(db, user),
         "user": UserResponse.model_validate(user),
     }
 

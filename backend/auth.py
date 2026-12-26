@@ -1,7 +1,7 @@
 """Утилиты аутентификации StartupPulse для MVP.
 
 Хеширование паролей (passlib/bcrypt) и простая сессия:
-session_id совпадает с user_id, передаётся в заголовке X-Session-Id.
+session_id — случайный токен, передаётся в заголовке X-Session-Id.
 """
 
 from fastapi import Depends, Header, HTTPException, status
@@ -9,7 +9,10 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import User
+from models import User, AuthSession
+from datetime import datetime, timezone, timedelta
+import hashlib
+import secrets
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -34,7 +37,7 @@ def get_current_user(
 ) -> User:
     """Dependency FastAPI: по заголовку X-Session-Id находит текущего пользователя.
 
-    Для MVP session_id == user_id (без шифрования сессий).
+    Токен проверяется по хешу и сроку жизни.
     Бросает 401, если заголовок отсутствует или пользователь не найден.
     """
     if not x_session_id:
@@ -42,7 +45,8 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Не авторизован: отсутствует X-Session-Id",
         )
-    user = db.get(User, x_session_id)
+    session = db.get(AuthSession, hashlib.sha256(x_session_id.encode()).hexdigest())
+    user = db.get(User, session.user_id) if session and session.expires_at.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) else None
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -59,3 +63,10 @@ def require_role(user: User, *roles: str) -> User:
             detail="Недостаточно прав для этого действия",
         )
     return user
+
+def issue_session(db: Session, user: User) -> str:
+    token = secrets.token_urlsafe(32)
+    db.add(AuthSession(token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                       user_id=user.id, expires_at=datetime.now(timezone.utc) + timedelta(days=30)))
+    db.commit()
+    return token

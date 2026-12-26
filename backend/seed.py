@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from auth import hash_password
-from database import Base, SessionLocal, engine
+from database import Base, SessionLocal, engine, migrate_existing_db
 from models import Startup, StatusLog, UserRole
 
 
@@ -32,6 +32,7 @@ def seed_database() -> None:
     import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    migrate_existing_db()
 
     db: Session = SessionLocal()
     try:
@@ -56,6 +57,7 @@ def seed_database() -> None:
             funding_ask=3_000_000,
             traction="200 активных пользователей, пилот в двух вузах",
             last_updated=now - timedelta(days=2),
+            last_status_at=now - timedelta(days=2),
             is_approved=True,
         )
 
